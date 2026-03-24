@@ -1,0 +1,13 @@
+packages:
+  "framer-motion": "For premium smooth scroll reveals, hero animations, and interactive hover effects"
+  "clsx": "For conditional class names in components"
+  "tailwind-merge": "For merging tailwind classes properly"
+  "@hookform/resolvers": "For Zod form validation in the contact form"
+  "react-hook-form": "For robust form state management"
+
+images: []
+
+notes:
+  - This is a fully static frontend as requested, with no backend API integration needed.
+  - The application is a single-page application (SPA) with smooth scrolling to sections.
+  - Theme is locked to a dark luxury aesthetic (Matte Black, Soft Gold, Cream White).
