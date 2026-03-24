@@ -6,6 +6,7 @@ import { Gallery } from "@/components/gallery";
 import { Contact } from "@/components/contact";
 import { Testimonials } from "@/components/testimonials";
 import { MyOrders } from "@/components/my-orders";
+import { AdminPanel } from "@/components/admin-panel";
 import { Footer } from "@/components/footer";
 
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
         <Contact />
         <Testimonials />
         <MyOrders />
+        <AdminPanel />
       </main>
 
       <Footer />

@@ -29,69 +29,140 @@ type Order = {
   comments: string | null;
   status: string;
   createdAt: string;
+  updatedAt: string;
 };
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  pending: {
-    label: "Pendiente",
-    color: "text-yellow-400 bg-yellow-400/10 border-yellow-400/20",
-    icon: <Clock className="w-3.5 h-3.5" />,
-  },
-  processing: {
-    label: "En Proceso",
-    color: "text-blue-400 bg-blue-400/10 border-blue-400/20",
-    icon: <Package className="w-3.5 h-3.5" />,
-  },
-  shipped: {
-    label: "Enviado",
-    color: "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
-    icon: <Truck className="w-3.5 h-3.5" />,
-  },
-  delivered: {
-    label: "Entregado",
-    color: "text-green-400 bg-green-400/10 border-green-400/20",
-    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-  },
-  cancelled: {
-    label: "Cancelado",
-    color: "text-red-400 bg-red-400/10 border-red-400/20",
-    icon: <XCircle className="w-3.5 h-3.5" />,
-  },
-};
+const STEPS = [
+  { key: "pending", label: "Pendiente", shortLabel: "Recibido", icon: Clock },
+  { key: "processing", label: "En Proceso", shortLabel: "En Proceso", icon: Package },
+  { key: "shipped", label: "Enviado", shortLabel: "Enviado", icon: Truck },
+  { key: "delivered", label: "Entregado", shortLabel: "Entregado", icon: CheckCircle2 },
+] as const;
 
 function TrackingBadge({ tracking }: { tracking: string }) {
   const [copied, setCopied] = useState(false);
-
   const copy = async () => {
     await navigator.clipboard.writeText(tracking);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
   return (
     <div className="flex items-center gap-2 bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 group">
       <Truck className="w-4 h-4 text-primary shrink-0" />
       <span className="font-mono text-sm text-foreground tracking-wide flex-1 truncate">{tracking}</span>
-      <button
-        onClick={copy}
-        title="Copiar tracking"
-        className="ml-1 text-muted-foreground hover:text-primary transition-colors shrink-0"
-      >
+      <button onClick={copy} title="Copiar tracking" className="ml-1 text-muted-foreground hover:text-primary transition-colors shrink-0">
         {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
       </button>
     </div>
   );
 }
 
+function OrderTimeline({ status }: { status: string }) {
+  const isCancelled = status === "cancelled";
+  const currentIndex = STEPS.findIndex(s => s.key === status);
+
+  if (isCancelled) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-red-400/5 border border-red-400/20 text-red-400 text-sm w-fit">
+        <XCircle className="w-4 h-4" />
+        Pedido cancelado
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      {/* Step bar */}
+      <div className="flex items-center w-full mb-3">
+        {STEPS.map((step, i) => {
+          const Icon = step.icon;
+          const isPast = i < currentIndex;
+          const isCurrent = i === currentIndex;
+          const isFuture = i > currentIndex;
+
+          return (
+            <div key={step.key} className="flex items-center flex-1 last:flex-none">
+              {/* Step circle */}
+              <div className="flex flex-col items-center gap-1.5">
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
+                    isCurrent
+                      ? "border-primary bg-primary/20 text-primary shadow-[0_0_12px_rgba(212,175,55,0.4)]"
+                      : isPast
+                      ? "border-primary/60 bg-primary/10 text-primary/60"
+                      : "border-white/10 bg-white/3 text-white/20"
+                  }`}
+                >
+                  {isPast ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Icon className="w-3.5 h-3.5" />
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] font-medium text-center leading-tight whitespace-nowrap ${
+                    isCurrent ? "text-primary" : isPast ? "text-muted-foreground/70" : "text-muted-foreground/30"
+                  }`}
+                >
+                  {step.shortLabel}
+                </span>
+              </div>
+
+              {/* Connector line */}
+              {i < STEPS.length - 1 && (
+                <div className="flex-1 h-0.5 mx-1 mb-5 rounded-full overflow-hidden bg-white/5">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ${
+                      isPast ? "bg-primary/50 w-full" : "w-0"
+                    }`}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Current status label */}
+      {currentIndex !== -1 && (
+        <p className="text-xs text-muted-foreground font-light">
+          Estado actual:{" "}
+          <span className="text-primary font-medium">{STEPS[currentIndex]?.label}</span>
+          {status === "delivered" && " — ¡Tu iPhone ha llegado! 🎉"}
+          {status === "shipped" && " — Tu paquete está en camino"}
+          {status === "processing" && " — Estamos coordinando tu envío"}
+          {status === "pending" && " — Tu pedido fue recibido, pronto lo procesamos"}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function OrderCard({ order, index }: { order: Order; index: number }) {
   const [expanded, setExpanded] = useState(false);
-  const status = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending;
 
   const date = new Date(order.createdAt).toLocaleDateString("es-PE", {
     day: "2-digit",
     month: "long",
     year: "numeric",
   });
+
+  const updatedDate = new Date(order.updatedAt).toLocaleDateString("es-PE", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+  const accentColor =
+    order.status === "delivered"
+      ? "from-green-500/60 via-green-400/30 to-transparent"
+      : order.status === "shipped"
+      ? "from-cyan-500/60 via-cyan-400/30 to-transparent"
+      : order.status === "processing"
+      ? "from-blue-500/60 via-blue-400/30 to-transparent"
+      : order.status === "cancelled"
+      ? "from-red-500/60 via-red-400/30 to-transparent"
+      : "from-primary/60 via-primary/30 to-transparent";
 
   return (
     <motion.div
@@ -100,78 +171,61 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
       transition={{ duration: 0.4, delay: index * 0.08 }}
       className="glass-panel rounded-2xl overflow-hidden border border-white/5"
     >
-      {/* Top accent line based on status */}
-      <div
-        className={`h-0.5 w-full ${
-          order.status === "delivered"
-            ? "bg-gradient-to-r from-green-500/60 via-green-400/40 to-transparent"
-            : order.status === "shipped"
-            ? "bg-gradient-to-r from-cyan-500/60 via-cyan-400/40 to-transparent"
-            : order.status === "processing"
-            ? "bg-gradient-to-r from-blue-500/60 via-blue-400/40 to-transparent"
-            : order.status === "cancelled"
-            ? "bg-gradient-to-r from-red-500/60 via-red-400/40 to-transparent"
-            : "bg-gradient-to-r from-primary/60 via-primary/30 to-transparent"
-        }`}
-      />
+      <div className={`h-0.5 w-full bg-gradient-to-r ${accentColor}`} />
 
       <div className="p-5 sm:p-6">
-        {/* Header row */}
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <h4 className="font-medium text-foreground text-base truncate">{order.productName}</h4>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs font-mono text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded border border-white/10">
-                  {order.productStorage}
-                </span>
-                <span className="text-xs text-primary font-serif font-bold">S/ {order.productPrice}</span>
-              </div>
+        {/* Header */}
+        <div className="flex items-start gap-3 mb-5">
+          <div className="w-10 h-10 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-center shrink-0">
+            <Smartphone className="w-5 h-5 text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h4 className="font-medium text-foreground text-base truncate">{order.productName}</h4>
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+              <span className="text-xs font-mono text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded border border-white/10">
+                {order.productStorage}
+              </span>
+              <span className="text-xs text-primary font-serif font-bold">S/ {order.productPrice}</span>
+              <span className="text-xs text-muted-foreground/40 font-mono">
+                #{String(order.id).padStart(4, "0")}
+              </span>
             </div>
           </div>
+        </div>
 
-          <span
-            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border shrink-0 ${status.color}`}
-          >
-            {status.icon}
-            {status.label}
-          </span>
+        {/* Timeline */}
+        <div className="mb-5">
+          <OrderTimeline status={order.status} />
         </div>
 
         {/* Tracking */}
         <div className="mb-4">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground/70 mb-2 font-medium">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-2 font-medium">
             Tracking eBay
           </p>
           <TrackingBadge tracking={order.ebayTracking} />
         </div>
 
-        {/* Date + expand */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {/* Footer */}
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5">
             <CalendarDays className="w-3.5 h-3.5" />
             {date}
           </div>
-          <button
-            onClick={() => setExpanded(v => !v)}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            {expanded ? (
-              <>
-                Ocultar <ChevronUp className="w-3.5 h-3.5" />
-              </>
-            ) : (
-              <>
-                Ver detalles <ChevronDown className="w-3.5 h-3.5" />
-              </>
+          <div className="flex items-center gap-3">
+            {order.createdAt !== order.updatedAt && (
+              <span className="text-muted-foreground/40">Actualizado {updatedDate}</span>
             )}
-          </button>
+            <button
+              onClick={() => setExpanded(v => !v)}
+              className="flex items-center gap-1 hover:text-primary transition-colors"
+            >
+              {expanded ? (<><ChevronUp className="w-3.5 h-3.5" /> Ocultar</>) : (<><ChevronDown className="w-3.5 h-3.5" /> Detalles</>)}
+            </button>
+          </div>
         </div>
 
-        {/* Expanded details */}
+        {/* Expanded */}
         <AnimatePresence>
           {expanded && (
             <motion.div
@@ -181,27 +235,23 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
               transition={{ duration: 0.25 }}
               className="overflow-hidden"
             >
-              <div className="mt-4 pt-4 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div className="mt-4 pt-4 border-t border-white/5 grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <p className="text-xs text-muted-foreground/60 mb-1">Nombre</p>
+                  <p className="text-xs text-muted-foreground/50 mb-1">Nombre</p>
                   <p className="text-foreground/90">{order.fullName}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground/60 mb-1">DNI</p>
+                  <p className="text-xs text-muted-foreground/50 mb-1">DNI</p>
                   <p className="text-foreground/90 font-mono">{order.dni}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground/60 mb-1">Teléfono</p>
+                  <p className="text-xs text-muted-foreground/50 mb-1">Teléfono</p>
                   <p className="text-foreground/90">{order.phone}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground/60 mb-1">Pedido #</p>
-                  <p className="text-foreground/90 font-mono">#{String(order.id).padStart(4, "0")}</p>
                 </div>
                 {order.comments && (
                   <div className="col-span-full">
-                    <p className="text-xs text-muted-foreground/60 mb-1">Comentarios</p>
-                    <p className="text-foreground/80 font-light">{order.comments}</p>
+                    <p className="text-xs text-muted-foreground/50 mb-1">Comentarios</p>
+                    <p className="text-foreground/70 font-light">{order.comments}</p>
                   </div>
                 )}
               </div>
@@ -224,7 +274,7 @@ export function MyOrders() {
     setError(null);
     try {
       const res = await fetch("/api/orders", { credentials: "include" });
-      if (!res.ok) throw new Error("Error al cargar pedidos");
+      if (!res.ok) throw new Error("Error");
       const data = await res.json() as { orders: Order[] };
       setOrders(data.orders);
     } catch {
@@ -245,13 +295,11 @@ export function MyOrders() {
       <div className="absolute left-1/2 -translate-x-1/2 top-0 w-[600px] h-[300px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="mb-10 flex items-end justify-between"
+          className="mb-10 flex items-end justify-between gap-4 flex-wrap"
         >
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-primary font-bold mb-3">Tu cuenta</p>
@@ -272,29 +320,21 @@ export function MyOrders() {
           </button>
         </motion.div>
 
-        {/* States */}
         {fetching && orders.length === 0 ? (
           <div className="space-y-4">
             {[...Array(2)].map((_, i) => (
-              <div key={i} className="glass-panel rounded-2xl h-36 animate-pulse border border-white/5" />
+              <div key={i} className="glass-panel rounded-2xl h-48 animate-pulse border border-white/5" />
             ))}
           </div>
         ) : error ? (
           <div className="text-center py-12 text-muted-foreground">
             <p className="mb-4">{error}</p>
-            <button
-              onClick={fetchOrders}
-              className="px-5 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm hover:bg-primary hover:text-primary-foreground transition-all"
-            >
+            <button onClick={fetchOrders} className="px-5 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm hover:bg-primary hover:text-primary-foreground transition-all">
               Reintentar
             </button>
           </div>
         ) : orders.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center py-16"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-16">
             <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-5">
               <Package className="w-7 h-7 text-muted-foreground/50" />
             </div>
