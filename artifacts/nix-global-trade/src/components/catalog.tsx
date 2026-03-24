@@ -3,7 +3,7 @@ import { Battery, Camera, Cpu } from "lucide-react";
 
 const PRODUCTS = [
   {
-    id: 1,
+    id: "iphone-16-pro-max",
     name: "iPhone 16 Pro Max",
     storage: "256GB",
     price: "4,299",
@@ -11,7 +11,7 @@ const PRODUCTS = [
     highlights: ["Titanio", "Zoom 5x", "A18 Pro"]
   },
   {
-    id: 2,
+    id: "iphone-16-pro",
     name: "iPhone 16 Pro",
     storage: "128GB",
     price: "3,799",
@@ -19,7 +19,7 @@ const PRODUCTS = [
     highlights: ["6.3\" 120Hz", "Acción", "A18 Pro"]
   },
   {
-    id: 3,
+    id: "iphone-16-plus",
     name: "iPhone 16 Plus",
     storage: "128GB",
     price: "3,199",
@@ -27,7 +27,7 @@ const PRODUCTS = [
     highlights: ["Batería Plus", "6.7\"", "A18"]
   },
   {
-    id: 4,
+    id: "iphone-15-pro-max",
     name: "iPhone 15 Pro Max",
     storage: "256GB",
     price: "3,699",
@@ -35,7 +35,7 @@ const PRODUCTS = [
     highlights: ["Titanio", "Zoom 5x", "A17 Pro"]
   },
   {
-    id: 5,
+    id: "iphone-15-pro",
     name: "iPhone 15 Pro",
     storage: "128GB",
     price: "3,299",
@@ -43,7 +43,7 @@ const PRODUCTS = [
     highlights: ["USB-C", "Acción", "A17 Pro"]
   },
   {
-    id: 6,
+    id: "iphone-15",
     name: "iPhone 15",
     storage: "256GB",
     price: "2,799",
@@ -51,7 +51,7 @@ const PRODUCTS = [
     highlights: ["Dynamic Is.", "48MP", "USB-C"]
   },
   {
-    id: 7,
+    id: "iphone-14-pro",
     name: "iPhone 14 Pro",
     storage: "128GB",
     price: "2,499",
@@ -59,7 +59,7 @@ const PRODUCTS = [
     highlights: ["Always-On", "48MP", "A16"]
   },
   {
-    id: 8,
+    id: "iphone-14",
     name: "iPhone 14",
     storage: "128GB",
     price: "1,999",
@@ -82,8 +82,9 @@ const itemVariants = {
 };
 
 export function Catalog() {
-  const scrollTo = (href: string) => {
-    const element = document.querySelector(href);
+  const scrollToForm = (productId: string) => {
+    window.dispatchEvent(new CustomEvent("selectProduct", { detail: { productId } }));
+    const element = document.querySelector("#formulario");
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
     }
@@ -173,12 +174,12 @@ export function Catalog() {
                   <span className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Precio Final</span>
                   <span className="text-2xl font-serif font-bold text-primary">S/ {product.price}</span>
                 </div>
-                <button 
-                  onClick={() => scrollTo("#formulario")}
+                <button
+                  onClick={() => scrollToForm(product.id)}
                   className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300"
                   aria-label="Solicitar"
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinelinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
               </div>
             </motion.div>
