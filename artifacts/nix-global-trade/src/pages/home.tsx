@@ -5,13 +5,14 @@ import { Catalog } from "@/components/catalog";
 import { Gallery } from "@/components/gallery";
 import { Contact } from "@/components/contact";
 import { Testimonials } from "@/components/testimonials";
+import { MyOrders } from "@/components/my-orders";
 import { Footer } from "@/components/footer";
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-background font-sans selection:bg-primary/30 selection:text-primary">
       <Navbar />
-      
+
       <main>
         <Hero />
         <About />
@@ -19,6 +20,7 @@ export default function Home() {
         <Gallery />
         <Contact />
         <Testimonials />
+        <MyOrders />
       </main>
 
       <Footer />

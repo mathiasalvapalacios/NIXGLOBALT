@@ -65,6 +65,14 @@ export function Navbar() {
               {link.name}
             </button>
           ))}
+          {isAuthenticated && (
+            <button
+              onClick={() => scrollTo("#mis-pedidos")}
+              className="text-sm tracking-wide text-primary/80 hover:text-primary transition-colors duration-300 font-medium"
+            >
+              Mis Pedidos
+            </button>
+          )}
 
           {!isLoading && (
             isAuthenticated ? (
@@ -118,6 +126,14 @@ export function Navbar() {
               {link.name}
             </button>
           ))}
+          {isAuthenticated && (
+            <button
+              onClick={() => scrollTo("#mis-pedidos")}
+              className="text-left text-lg py-2 text-primary font-medium border-b border-white/5"
+            >
+              Mis Pedidos
+            </button>
+          )}
           <div className="pt-2">
             {!isLoading && (
               isAuthenticated ? (
