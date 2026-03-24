@@ -16,6 +16,17 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+- **`artifacts/nix-global-trade`** — NIX GLOBAL TRADE React+Vite SPA (iPhone reseller site for Peru). Served at `/`. Includes auth via Replit OIDC, orders stored in PostgreSQL.
+- **`artifacts/api-server`** — Express API server. Auth routes at `/api/login`, `/api/callback`, `/api/logout`, `/api/auth/user`. Orders at `/api/orders`.
+
+## Features
+
+- Replit Auth (OIDC + PKCE) — users must log in to submit orders
+- PostgreSQL database with `sessions`, `users`, and `orders` tables
+- Order form saves to DB linked to the authenticated user
+
 ## Structure
 
 ```text

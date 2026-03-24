@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { PhoneCall, Mail, Clock, CheckCircle2, ChevronDown, Smartphone } from "lucide-react";
+import { PhoneCall, Mail, Clock, CheckCircle2, ChevronDown, Smartphone, LogIn, Lock } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 
 const PRODUCTS = [
   { id: "iphone-16-pro-max", name: "iPhone 16 Pro Max", storage: "256GB", price: "4,299" },
@@ -28,8 +29,10 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 export function Contact({ preselectedProduct }: { preselectedProduct?: string }) {
+  const { isAuthenticated, isLoading, login } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<typeof PRODUCTS[0] | null>(
     preselectedProduct ? PRODUCTS.find(p => p.id === preselectedProduct) ?? null : null
@@ -61,15 +64,48 @@ export function Contact({ preselectedProduct }: { preselectedProduct?: string })
     return () => window.removeEventListener("selectProduct", handler);
   }, [form]);
 
-  const onSubmit = (_data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
+    if (!isAuthenticated) {
+      login();
+      return;
+    }
+
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setSubmitError(null);
+
+    try {
+      const product = PRODUCTS.find(p => p.id === data.product);
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          productId: data.product,
+          productName: product?.name ?? data.product,
+          productStorage: product?.storage ?? "",
+          productPrice: product?.price ?? "",
+          fullName: data.name,
+          dni: data.dni,
+          phone: data.phone,
+          ebayTracking: data.tracking,
+          comments: data.comments ?? null,
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error((err as { error?: string }).error ?? "Error al enviar el pedido");
+      }
+
       setIsSuccess(true);
       form.reset();
       setSelectedProduct(null);
-      setTimeout(() => setIsSuccess(false), 5000);
-    }, 1500);
+      setTimeout(() => setIsSuccess(false), 6000);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Error desconocido. Intenta de nuevo.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSelectProduct = (product: typeof PRODUCTS[0]) => {
@@ -107,8 +143,31 @@ export function Contact({ preselectedProduct }: { preselectedProduct?: string })
                 <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-6">
                   <CheckCircle2 className="w-10 h-10 text-primary" />
                 </div>
-                <h4 className="text-2xl font-serif text-foreground mb-2">¡Formulario Enviado!</h4>
-                <p className="text-muted-foreground font-light">Nos contactaremos contigo en breve para confirmar tu pedido.</p>
+                <h4 className="text-2xl font-serif text-foreground mb-2">¡Pedido Registrado!</h4>
+                <p className="text-muted-foreground font-light">Tu pedido fue guardado exitosamente. Nos contactaremos contigo en breve para confirmar.</p>
+              </motion.div>
+            ) : !isLoading && !isAuthenticated ? (
+              /* Not logged in — prompt to login */
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col items-center text-center py-10"
+              >
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-5 border border-primary/20">
+                  <Lock className="w-7 h-7 text-primary" />
+                </div>
+                <h4 className="text-xl font-serif text-foreground mb-3">Inicia sesión para realizar tu pedido</h4>
+                <p className="text-muted-foreground font-light mb-8 max-w-xs">
+                  Necesitas una cuenta para guardar y gestionar tus pedidos de importación.
+                </p>
+                <button
+                  onClick={login}
+                  className="flex items-center gap-2 px-8 py-4 rounded-xl font-medium tracking-wide bg-gradient-to-r from-primary to-[#B8860B] text-primary-foreground shadow-lg hover:shadow-primary/25 transition-all duration-300"
+                >
+                  <LogIn className="w-5 h-5" />
+                  Iniciar Sesión / Crear Cuenta
+                </button>
+                <p className="text-xs text-muted-foreground/60 mt-4">Es gratis y tarda menos de un minuto</p>
               </motion.div>
             ) : (
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
@@ -130,11 +189,11 @@ export function Contact({ preselectedProduct }: { preselectedProduct?: string })
                     }`}
                   >
                     {selectedProduct ? (
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
                         <Smartphone className="w-4 h-4 text-primary shrink-0" />
-                        <span className="text-foreground font-medium">{selectedProduct.name}</span>
-                        <span className="text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-md border border-white/10 font-mono">{selectedProduct.storage}</span>
-                        <span className="ml-auto text-primary font-serif font-bold text-sm">S/ {selectedProduct.price}</span>
+                        <span className="text-foreground font-medium truncate">{selectedProduct.name}</span>
+                        <span className="text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-md border border-white/10 font-mono shrink-0">{selectedProduct.storage}</span>
+                        <span className="ml-auto text-primary font-serif font-bold text-sm shrink-0">S/ {selectedProduct.price}</span>
                       </div>
                     ) : (
                       <span className="text-muted-foreground/50">Selecciona un iPhone...</span>
@@ -260,6 +319,12 @@ export function Contact({ preselectedProduct }: { preselectedProduct?: string })
                   />
                 </div>
 
+                {submitError && (
+                  <div className="px-4 py-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm">
+                    {submitError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -269,7 +334,7 @@ export function Contact({ preselectedProduct }: { preselectedProduct?: string })
                     <span className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   ) : (
                     <>
-                      Confirmar Envío
+                      Confirmar Pedido
                       {selectedProduct && (
                         <span className="text-primary-foreground/70 text-sm font-normal">— {selectedProduct.name}</span>
                       )}
